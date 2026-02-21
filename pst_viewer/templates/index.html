@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PST Viewer</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar__left">
+        <div class="brand">PST Viewer</div>
+        <div class="muted small">DATA_DIR: {{ data_dir }}</div>
+      </div>
+      <div class="topbar__right">
+        <span id="ollamaPill" class="pill {% if ollama_ok %}ok{% else %}warn{% endif %}">
+          {% if ollama_ok %}Ollama OK{% else %}Ollama OFF{% endif %}
+        </span>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="card">
+        <h2>Importer un PST</h2>
+        <div class="muted small">
+          Si le PST est ouvert par Outlook, l’upload peut échouer (fichier verrouillé). Ferme Outlook pendant l’upload.
+        </div>
+        <form id="uploadForm" class="upload">
+          <input id="pstFile" type="file" accept=".pst" />
+          <button type="submit">Uploader & indexer</button>
+        </form>
+        <div id="uploadStatus" class="muted small"></div>
+      </section>
+
+      <section class="card">
+        <h2>PST disponibles</h2>
+        <div id="pstList" class="pstlist"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+  <script>window.PST_VIEWER_BOOT = { page: "index" };</script>
+</body>
+</html>

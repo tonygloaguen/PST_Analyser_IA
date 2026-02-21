@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PST {{ pst_id }}</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="app app--fullscreen">
+    <header class="topbar">
+      <div class="topbar__left">
+        <a class="link" href="/">← PSTs</a>
+        <div class="brand">PST</div>
+        <div class="mono small">{{ pst_id }}</div>
+      </div>
+      <div class="topbar__right">
+        <span id="ollamaPill" class="pill {% if ollama_ok %}ok{% else %}warn{% endif %}">
+          {% if ollama_ok %}Ollama OK{% else %}Ollama OFF{% endif %}
+        </span>
+        <button id="aiTestBtn" class="secondary">Tester IA</button>
+        <button id="reindexBtn" class="secondary">Réindexer</button>
+      </div>
+    </header>
+
+    <main class="split">
+      <section class="left">
+        <div class="panel">
+          <div class="panel__row">
+            <input id="q" class="input" placeholder='Recherche (mots, "phrase")…' />
+          </div>
+          <div class="panel__grid">
+            <input id="sender" class="input" placeholder="Expéditeur" />
+            <input id="to_" class="input" placeholder="Destinataire" />
+            <input id="subject" class="input" placeholder="Objet" />
+            <input id="folder" class="input" placeholder="Dossier" />
+          </div>
+          <div class="panel__row">
+            <label class="small"><input type="checkbox" id="includeBody" /> inclure le corps (plus lent)</label>
+
+            <label class="small" style="margin-left:12px;">
+              Recherche:
+              <select id="engine">
+                <option value="lexical" selected>Lexicale</option>
+                <option value="semantic">IA sémantique (Ollama)</option>
+                <option value="auto" disabled>Auto (bientôt)</option>
+              </select>
+            </label>
+
+            <label class="small" style="margin-left:12px;">
+              Mode:
+              <select id="mode">
+                <option value="all" selected>tous les mots</option>
+                <option value="any">au moins un</option>
+              </select>
+            </label>
+
+            <button id="embedBtn" class="secondary" title="Construit l'index IA (embeddings) pour la recherche sémantique.">Indexer IA</button>
+            <button id="searchBtn">Rechercher</button>
+          </div>
+          <div id="embedProgressBox" class="embed-progress hidden" aria-live="polite">
+            <div class="embed-progress__top">
+              <span id="embedProgressLabel" class="small">Index IA</span>
+              <span id="embedProgressText" class="small mono"></span>
+            </div>
+            <div class="embed-progress__track">
+              <div id="embedProgressBar" class="embed-progress__bar"></div>
+            </div>
+            <div id="embedPartialWarn" class="embed-progress__warn small hidden">
+              Index IA en cours: les r&eacute;sultats s&eacute;mantiques peuvent &ecirc;tre partiels.
+            </div>
+          </div>
+          <div id="aiStatus" class="muted small"></div>
+        </div>
+
+        <div class="listmeta">
+          <div id="count" class="muted small"></div>
+          <div class="pager">
+            <button id="prevBtn" class="secondary">◀</button>
+            <span id="pageLbl" class="muted small mono"></span>
+            <button id="nextBtn" class="secondary">▶</button>
+          </div>
+        </div>
+
+        <div id="msgList" class="msglist"></div>
+      </section>
+
+      <section class="right">
+        <div class="detail">
+          <div class="detail__header">
+            <div id="dSubject" class="detail__subject">Sélectionne un email…</div>
+            <div class="detail__meta">
+              <div><span class="muted">De:</span> <span id="dFrom"></span></div>
+              <div><span class="muted">À:</span> <span id="dTo"></span></div>
+              <div><span class="muted">Cc:</span> <span id="dCc"></span></div>
+              <div><span class="muted">Date:</span> <span id="dDate" class="mono"></span></div>
+              <div><span class="muted">Dossier:</span> <span id="dFolder"></span></div>
+              <div><span class="muted">PJ:</span> <span id="dAttachments"></span></div>
+            </div>
+          </div>
+          <pre id="dBody" class="detail__body"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    window.PST_VIEWER_BOOT = { page: "pst", pst_id: "{{ pst_id }}" };
+  </script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
