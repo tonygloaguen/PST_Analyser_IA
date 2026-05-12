@@ -11,7 +11,11 @@ param(
   [bool]$StrictOffline = $true,
 
   [string]$ChatModel = $env:OLLAMA_MODEL,
-  [string]$EmbedModel = $env:OLLAMA_EMBED_MODEL
+  [string]$EmbedModel = $env:OLLAMA_EMBED_MODEL,
+
+  [bool]$UseReload = $false,
+  [string]$ApiHost = "127.0.0.1",
+  [int]$ApiPort = 8000
 )
 
 Set-StrictMode -Version Latest
@@ -142,22 +146,30 @@ function Confirm-ModelAvailable([string]$ModelName, [string[]]$LocalNamesRef) {
 
 function Start-Or-Restart-OllamaIfNeeded {
   $ollamaExe = (Get-Command "ollama" -ErrorAction Stop).Source
-  $log = Join-Path $PSScriptRoot "ollama_serve.log"
+
+  $logDir = Join-Path $env:LOCALAPPDATA "pst_viewer\logs"
+  New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+  $logOut = Join-Path $logDir "ollama_serve.stdout.log"
+  $logErr = Join-Path $logDir "ollama_serve.stderr.log"
 
   # En strict offline, on redémarre pour garantir OLLAMA_NO_CLOUD=1.
   if ($StrictOffline -and (Test-Ollama)) {
     Write-Host "Mode strict offline: redémarrage Ollama pour appliquer OLLAMA_NO_CLOUD=1..." -ForegroundColor Yellow
     Get-Process ollama -ErrorAction SilentlyContinue | Stop-Process -Force
+    # fallback si Ollama tourne en service
+    try { & sc.exe stop ollama | Out-Null } catch {}
     Start-Sleep -Milliseconds 700
   }
 
   if (-not (Test-Ollama)) {
     Start-Process -FilePath $ollamaExe -ArgumentList "serve" -WindowStyle Hidden `
-      -RedirectStandardOutput $log -RedirectStandardError $log -PassThru | Out-Null
+      -RedirectStandardOutput $logOut -RedirectStandardError $logErr -PassThru | Out-Null
 
     if (-not (Wait-Ollama -TimeoutSec $StartupTimeoutSec)) {
-      Write-Host "---- ollama_serve.log (tail) ----"
-      Get-Content $log -Tail 80 -ErrorAction SilentlyContinue
+      Write-Host "---- ollama_serve.stdout.log (tail) ----"
+      Get-Content $logOut -Tail 80 -ErrorAction SilentlyContinue
+      Write-Host "---- ollama_serve.stderr.log (tail) ----"
+      Get-Content $logErr -Tail 80 -ErrorAction SilentlyContinue
       throw "Ollama ne répond pas sur $ApiBase après ${StartupTimeoutSec}s."
     }
     Write-Host "OK: Ollama démarré sur $ApiBase" -ForegroundColor Green
@@ -177,6 +189,14 @@ if ($StrictOffline) {
   Write-Host "Mode strict offline actif (OLLAMA_NO_CLOUD=1)." -ForegroundColor Green
 }
 
-# Start FastAPI
+# Start FastAPI (éviter --reload pendant tests Outlook COM)
 Set-Location $ProjectRoot
-python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+
+$py = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
+if (-not (Test-Path $py)) { $py = "python" }
+
+if ($UseReload) {
+  & $py -m uvicorn main:app --reload --reload-dir $ProjectRoot --host $ApiHost --port $ApiPort
+} else {
+  & $py -m uvicorn main:app --host $ApiHost --port $ApiPort
+}
